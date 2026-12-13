@@ -1,0 +1,12 @@
+[project]
+name = "cortex"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["pydantic==2.12.5", "pillow==12.1.0", "av==16.1.0"]
+
+[dependency-groups]
+dev = ["pytest==9.0.2", "ruff==0.14.10"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

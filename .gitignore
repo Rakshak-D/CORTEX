@@ -1,0 +1,17 @@
+# Only source, tests, project configuration and documentation are versioned.
+*
+!/.gitignore
+!/README.md
+!/code/
+!/code/*.py
+!/code/config.example.ps1
+!/code/pyproject.toml
+!/code/uv.lock
+!/code/cortex/
+!/code/cortex/*.py
+!/code/evaluation/
+!/code/evaluation/*.py
+!/code/tests/
+!/code/tests/*.py
+**/secrets.py
+**/credentials.py
