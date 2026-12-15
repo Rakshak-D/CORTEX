@@ -1,7 +1,9 @@
-# Only source, tests, project configuration and documentation are versioned.
+# Allowlist only source, tests, configuration and documentation.
 *
 !/.gitignore
 !/README.md
+!/docs/
+!/docs/*.md
 !/code/
 !/code/*.py
 !/code/config.example.ps1

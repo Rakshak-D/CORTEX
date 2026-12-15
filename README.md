@@ -1,43 +1,68 @@
 # CORTEX
 
-CORTEX is a local campaign allocation agent. Given a budget, a client brief and reporting history, it recommends how much to spend on each eligible placement. Each recommendation includes its evidence, calculations and reasons for rejecting alternatives.
+**Campaign Optimization and Reasoning Through Evidence**
 
-A placement with the cheapest historical conversions can still be a poor choice. Its latest report might be pending, its creative might lack approval, or it might share a spending cap with another placement. CORTEX checks these conditions before committing any of the proposed budget.
+A local, evidence-driven decision system that recommends how to allocate advertising budgets under client objectives, contractual restrictions and incomplete reporting. It combines read-only SQL retrieval, model-assisted interpretation, exact arithmetic and an independent evaluator.
 
-**This is a source-only repository.** The synthetic tests run without private data, a model server or API keys. Running real campaign requests requires the original archive and reviewed media indexes, which are excluded.
+Built individually by Rakshak D with Codex and Claude Code during [HackerRank Orchestrate — December 2026](https://www.hackerrank.com/hackerrank-orchestrate-december26). This repository is a source-only portfolio release, not the original competition submission.
+
+## Results
+
+| Official competition result | Score |
+| --- | ---: |
+| Output CSV | **24.6 / 30 (82%)** |
+| Overall | 61.9 / 100 |
+| Final rank | 1,411 / 4,448 |
+
+The output score is an official evaluation component, not a measured classification accuracy. [Engineering notes](docs/ENGINEERING.md) distinguish competition scores, local checks, and remaining limitations.
+
+## What it does
+
+- Reconstructs campaign performance from case-specific, dated SQLite records.
+- Keeps pending outcomes distinct from confirmed zero and respects reporting cutoffs.
+- Computes cost per qualifying outcome, net contribution, pooled rates and worst-case bounds.
+- Enforces placement eligibility, spending ceilings, shared limits and mutually exclusive bookings.
+- Checks creative requirements using reviewed observations tied to media hashes and playback timestamps.
+- Produces explainable allocation recommendations, evidence citations and controlled A/B test proposals.
+- Independently checks plans and writes reproducible CSV output and execution traces.
+
+CORTEX recommends allocations; it does not buy advertising or execute transactions.
 
 ## Architecture
 
-```text
-Request + dated evidence
-          |
-          v
-Read-only SQLite retrieval --> report reconstruction --> exact metrics
-          |                                                    |
-          v                                                    v
-Signed terms + model-assisted reading + creative checks --> eligible options
-                                                               |
-                                                               v
-Original evidence --> independent evaluator <--- plan + solver certificate
+```mermaid
+flowchart TD
+    A[Campaign request and cutoff] --> B[Read-only SQLite retrieval]
+    B --> C[Reconstruct authoritative reports]
+    C --> D[Exact performance metrics]
+    B --> E[Signed terms and creative evidence]
+    F[Local text model: restriction labels] --> E
+    G[Reviewed media observations] --> E
+    D --> H[Deterministic constraint solver]
+    E --> H
+    H --> I[Plan, rationale and citations]
+    B --> J[Independent evaluator]
+    I --> J
+    J --> K[Validated CSV and reports]
 ```
 
-| Stage | Responsibility | Source |
-| --- | --- | --- |
-| Orchestration | Run one request, record tool results and recover compatible checkpoints | [agent.py](code/cortex/agent.py), [provider.py](code/cortex/provider.py) |
-| Evidence | Bind reports to the correct campaign, scope, ad and delivery. Apply the decision cutoff and resolve revisions | [store.py](code/cortex/store.py), [temporal.py](code/cortex/temporal.py) |
-| Restrictions | Parse signed terms and ground unfamiliar language in the original sentence | [terms.py](code/cortex/terms.py), [reader.py](code/cortex/reader.py) |
-| Creative review | Decode images and video, check served timestamps and compare verified cues with placement requirements | [media.py](code/cortex/media.py), [creative.py](code/cortex/creative.py) |
-| Allocation | Compute cost, contribution, pooled rates and uncertainty bounds. Enforce budget, caps, mutually exclusive bookings and portfolio limits | [metrics.py](code/cortex/metrics.py), [optimizer.py](code/cortex/optimizer.py) |
-| Explanation | Report both comparison arms, describe confounding changes and check proposed experiment costs and deadlines | [answer.py](code/cortex/answer.py), [experiment.py](code/cortex/experiment.py) |
-| Verification | Reopen source records, recompute material quantities and check claims and citations | [independent.py](code/evaluation/independent.py), [claims.py](code/evaluation/claims.py) |
+| Component | Implementation |
+| --- | --- |
+| Request orchestration | [agent.py](code/cortex/agent.py), [provider.py](code/cortex/provider.py) |
+| Evidence retrieval and time filtering | [store.py](code/cortex/store.py), [temporal.py](code/cortex/temporal.py) |
+| Restriction interpretation | [terms.py](code/cortex/terms.py), [reader.py](code/cortex/reader.py) |
+| Media inspection | [media.py](code/cortex/media.py), [creative.py](code/cortex/creative.py) |
+| Metrics and allocation | [metrics.py](code/cortex/metrics.py), [planning.py](code/cortex/planning.py), [optimizer.py](code/cortex/optimizer.py) |
+| Explanations and experiments | [answer.py](code/cortex/answer.py), [render.py](code/cortex/render.py), [experiment.py](code/cortex/experiment.py) |
+| Independent verification | [independent.py](code/evaluation/independent.py), [claims.py](code/evaluation/claims.py) |
 
-Python owns financial decisions. The optimizer uses integer cents and exact fractions, a greedy method for nested spending limits and bounded exact search for more complex choices. A missing measurement stays distinct from a confirmed zero.
+Python controls evidence retrieval and financial decisions. The solver uses integer cents and exact fractions, greedy allocation for suitable nested constraints, and bounded search when bookings or caps interact. Gemma labels unfamiliar restriction sentences; Python grounds amounts and effects in the source text. Model labels cannot grant spending permission. LFM3-VL describes visual content, but unverified model descriptions cannot independently clear a creative.
 
-Gemma labels request sentences that the structured parsers did not resolve. Python checks the source words, amounts and affected placements. A grounded restriction may tighten a limit or block spending. The model cannot grant permission. LFM3-VL observations remain unverified and cannot independently authorize a creative.
+## Quick start: source-only checkout
 
-## Quick start
+Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). The project uses Pydantic, Pillow, PyAV and Python's built-in SQLite driver. No API keys or model server are needed for the synthetic tests.
 
-Tested on Windows with Python 3.12.16. Install [uv](https://docs.astral.sh/uv/) and run these PowerShell commands from the repository root. [pyproject.toml](code/pyproject.toml) declares Pydantic, Pillow and PyAV alongside pytest and Ruff. [uv.lock](code/uv.lock) pins the environment. SQLite comes with Python.
+Run from the repository root (Windows PowerShell; the uv commands also work in a compatible shell):
 
 ```powershell
 $env:PYTHONUTF8 = '1'
@@ -47,15 +72,19 @@ uv run --project code --frozen ruff check code
 uv run --project code --frozen ruff format --check code
 ```
 
-For a small example, run the [agent recovery test](code/tests/test_agent.py). It uses a temporary SQLite archive and a simulated provider to exercise two requests, compare allocations and verify checkpoint reuse.
+To see the request-processing and checkpoint-recovery logic with a temporary synthetic SQLite archive and simulated model provider:
 
 ```powershell
 uv run --project code --frozen python -m pytest code/tests/test_agent.py::test_mock_agent_recovery -v
 ```
 
+The source-only checkout was previously verified with 47 passing tests and 50 intentionally skipped integration tests. The skips require original inputs excluded from this repository.
+
 ## Running with authorized local inputs
 
-Keep the original directory layout. The archive includes request CSVs, campaign briefs, eight SQLite databases and the associated media. The two matching JSON files hold the content index and reviewed observations. All three input paths are ignored by Git.
+Full campaign execution requires the original compatible archive and its reviewed media indexes. See the [original challenge repository](https://github.com/interviewstreet/hackerrank-orchestrate-december26) for the data schema. The reviewed indexes were prepared during development and are not distributed here; the source-only release cannot independently reproduce the full competition run.
+
+Keep authorized inputs in this layout:
 
 ```text
 dataset/
@@ -63,7 +92,7 @@ code/cortex/assets.json
 code/cortex/reviewed.json
 ```
 
-Install [Ollama](https://ollama.com/) and start its local service on port 11434. If the desktop service is stopped, run `ollama serve` in a separate terminal. Download missing models once. The [example configuration](code/config.example.ps1) sets the interactive model names.
+Install [Ollama](https://ollama.com/) and start its local service (port 11434). Download the models if needed:
 
 ```powershell
 ollama pull gemma4:e2b
@@ -72,31 +101,40 @@ uv run --project code --frozen python code/demo.py --samples --list
 uv run --project code --frozen python code/demo.py
 ```
 
-The [terminal demo](code/demo.py) and [batch runner](code/development.py) both call `cortex.agent.run`. For the complete reference archive, use a new run name and a working directory without an existing output CSV.
+For the original complete 500-request archive, with a new run name and no existing output CSV:
 
 ```powershell
 uv run --project code --frozen python code/main.py local_run
 Get-Content M1-run/local_run/verdicts.jsonl | ForEach-Object { $_ | ConvertFrom-Json } | Group-Object verdict
 ```
 
-[main.py](code/main.py) generates plans, runs verification and writes local reports under `M1-run/local_run/`. The validated export is `output.csv`. Generated artifacts and model caches stay outside version control.
+The batch entry point generates plans, verifies them, writes reports under `M1-run/local_run/` and exports `output.csv`. The terminal demo and batch runner share the same agent implementation. See [config.example.ps1](code/config.example.ps1) for interactive model settings.
 
-## Evaluation
+## Historical engineering verification
 
-| Check | Result |
+| Check | Reported result |
 | --- | --- |
-| Source-only checkout | 47 tests passed, 50 private-input checks skipped |
 | Isolated checkout with original inputs | 97 tests passed |
-| Optimizer oracle | 450 seeded small problems across three objectives, compared against exhaustive enumeration |
-| Historical sample metrics | 270 of 270 metric pairs matched |
-| Historical sample allocations | 36 of 37 plans matched |
-| Historical full run | 500 plans in 351 seconds, 408 seconds including verification and reports |
+| Optimizer oracle | 450 seeded small problems, compared with exhaustive enumeration |
+| Published sample metric pairs | 270 / 270 matched |
+| Published sample allocations | 36 / 37 matched |
+| Full historical run | 500 recommendations; 351 s generation, 408 s including verification |
+| Local evaluator | 500 / 500 passed implemented checks |
+| External inference fees | $0; local compute still has resource costs |
 
-The original full run recorded 742 local model calls and 500 internal PASS verdicts. Those figures come from the private project evaluation. They measure agreement with implemented checks and provide no external accuracy guarantee. Publishing verification used offline tests and did not rerun inference.
+These are recorded development results, not new tests run against this documentation update. The official output score above is the external benchmark.
 
 ## Limitations
 
-- One sample specified remaining capacity without a unit. The agent withheld the ambiguous booking because the evidence did not support converting it to dollars.
-- The evaluator shares reviewed creative observations with the agent. An incorrect annotation can affect both. Unfamiliar visual cues may leave an otherwise valid placement unfunded.
-- Restriction parsing and prose verification cover a bounded set of expressions. Novel wording can require manual review. In the historical full run, the model added no changes to spending decisions.
-- Model tags can change. Exact search can grow expensive as overlapping bookings increase. The batch validator expects the original 500-request schema and volume.
+- A larger model does not eliminate ambiguous evidence, parser bugs, incorrect annotations or optimization errors.
+- Reviewed creative observations are shared between the agent and evaluator; an incorrect annotation can affect both.
+- Unfamiliar visual requirements or ambiguous capacity units can result in conservative holds.
+- Restriction parsing and explanation checks cover a bounded range of language. New wording can still be missed.
+- Removing model labels did not change the 500 scored plans. Their demonstrated value was handling reworded restrictions, not improving the official output score.
+- The complete benchmark requires the original input archive and reviewed indexes. Full reproduction was tested on Windows; model tags and hardware may affect runs.
+
+For more on the algorithm, testing and lessons learned, see [Engineering notes](docs/ENGINEERING.md).
+
+## Repository scope
+
+The original campaign inputs, media indexes, generated answers, execution traces, private development transcripts, caches and credentials are intentionally excluded. The public source retains the runtime, tests and locked dependencies. AI-assisted development is disclosed above. No affiliation with or endorsement by HackerRank is implied.
