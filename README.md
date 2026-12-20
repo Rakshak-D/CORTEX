@@ -12,7 +12,7 @@ Built individually by Rakshak D with Codex and Claude Code during [HackerRank Or
 | --- | ---: |
 | Output CSV | **24.6 / 30 (82%)** |
 | Overall | 61.9 / 100 |
-| Final rank | 1,411 / 4,448 |
+| Final rank (HackerRank certificate) | 1,411 / 4,459 |
 
 The output score is an official evaluation component, not a measured classification accuracy. [Engineering notes](docs/ENGINEERING.md) distinguish competition scores, local checks, and remaining limitations.
 
