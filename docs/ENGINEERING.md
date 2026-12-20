@@ -42,7 +42,7 @@ The source release excludes the original inputs, reviewed indexes and execution 
 
 ## Official competition outcome
 
-HackerRank Orchestrate, December 2026: rank **1,411 of 4,448**, overall score **61.9/100**.
+HackerRank Orchestrate, December 2026: final rank **1,411 of 4,459** (HackerRank certificate), overall score **61.9/100**.
 
 | Component | Official score |
 | --- | ---: |
